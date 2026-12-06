@@ -1,6 +1,10 @@
 const API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
-const MODEL = 'gemini-3.8-flash';
-const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+const MODELS = [
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash',
+  'gemini-3.5-flash-lite',
+];
 
 async function geminiIstekAt(prompt, jsonModu = false) {
   if (!API_KEY) {
@@ -10,9 +14,7 @@ async function geminiIstekAt(prompt, jsonModu = false) {
   }
 
   const generationConfig = {
-    thinkingConfig: {
-      thinkingBudget: 0,
-    },
+    temperature: 0.5,
   };
 
   if (jsonModu) {
@@ -24,23 +26,33 @@ async function geminiIstekAt(prompt, jsonModu = false) {
     generationConfig,
   };
 
-  const res = await fetch(`${ENDPOINT}?key=${API_KEY}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+  let sonHata = 'Yapay zeka servisi şu an yoğun, lütfen tekrar deneyin.';
 
-  if (!res.ok) {
-    const hata = await res.json().catch(() => ({}));
-    throw new Error(hata?.error?.message || `API Hatası: ${res.status}`);
+  for (const model of MODELS) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    try {
+      const res = await fetch(`${endpoint}?key=${API_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        const metin = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (metin) return metin;
+      } else {
+        const hata = await res.json().catch(() => ({}));
+        sonHata = hata?.error?.message || `API Hatası: ${res.status}`;
+        continue;
+      }
+    } catch (err) {
+      sonHata = err?.message || sonHata;
+      continue;
+    }
   }
 
-  const data = await res.json();
-  const metin = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!metin) {
-    throw new Error('Yapay zekadan boş yanıt döndü.');
-  }
-  return metin;
+  throw new Error(sonHata);
 }
 
 export const aiServisi = {
