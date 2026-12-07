@@ -1,7 +1,7 @@
 // OzCook Türkçe Tarif API İstemcisi (TheMealDB ve çeviri katmanı tamamen kaldırıldı)
 const API_BASE =
   import.meta.env.VITE_OZCOOK_API_URL || 'http://localhost:3050/api/v1';
-const ONBELLEK_ANAHTARI = 'ozcook_tr_api_cache_v1';
+const ONBELLEK_ANAHTARI = 'ozcook_tr_api_cache_v2';
 
 let bellekTarifler = null;
 let devamEdenIstek = null;
@@ -91,23 +91,15 @@ export const tarifServisi = {
     }
 
     devamEdenIstek = (async () => {
-      // Her kategoriden zengin bir ilk vitrin + hızlı yükleme için paralel çekim
-      const kategoriler = [
-        'Ana Yemek',
-        'Tatlı',
-        'Çorba',
-        'Kahvaltılık',
-        'Salata & Meze',
-        'Hamur İşi',
-        'Atıştırmalık',
-      ];
+      // Tüm 805 gerçek fotoğraflı Türkçe tarifi (TheMealDB TR + Türk Klasikleri) paralel çek
+      const sayfalar = [1, 2, 3, 4, 5, 6, 7, 8, 9];
       const harita = new Map();
 
       await Promise.all(
-        kategoriler.map(async (kat) => {
+        sayfalar.map(async (sayfa) => {
           try {
             const res = await fetch(
-              `${API_BASE}/tarifler?kategori=${encodeURIComponent(kat)}&limit=45`
+              `${API_BASE}/tarifler?sayfa=${sayfa}&limit=100`
             );
             if (res.ok) {
               const data = await res.json();
