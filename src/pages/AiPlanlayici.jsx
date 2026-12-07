@@ -7,6 +7,8 @@ import {
   Loader2,
   Trash2,
   Flame,
+  Bookmark,
+  BookmarkPlus,
 } from 'lucide-react';
 import { aiServisi } from '../services/aiServisi';
 
@@ -33,8 +35,47 @@ export default function AiPlanlayici({
   haftalikPlan,
   onPlanGuncelle,
 }) {
-  const [altSekme, setAltSekme] = useState('asistan'); // 'asistan' | 'plan'
+  const [altSekme, setAltSekme] = useState('asistan'); // 'asistan' | 'plan' | 'kayitli'
   const [seciliMod, setSeciliMod] = useState('Genel');
+  const [kayitliTarifler, setKayitliTarifler] = useState(() => {
+    try {
+      const ham = localStorage.getItem('ozcook_kayitli_ai_tarifler');
+      return ham ? JSON.parse(ham) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const aiTarifiKaydet = (metin) => {
+    const ilkSatir =
+      metin
+        .split('\n')
+        .map((s) => s.replace(/[*#•-]+/g, '').trim())
+        .find((s) => s.length > 0) || 'AI Mutfak Tarifi';
+    const baslik = ilkSatir.length > 48 ? `${ilkSatir.slice(0, 48)}...` : ilkSatir;
+    const yeni = [
+      {
+        id: String(Date.now()),
+        baslik,
+        icerik: metin,
+        mod: seciliMod,
+        tarih: new Date().toLocaleDateString('tr-TR'),
+      },
+      ...kayitliTarifler,
+    ];
+    setKayitliTarifler(yeni);
+    try {
+      localStorage.setItem('ozcook_kayitli_ai_tarifler', JSON.stringify(yeni));
+    } catch {}
+  };
+
+  const aiTarifiSil = (id) => {
+    const yeni = kayitliTarifler.filter((t) => t.id !== id);
+    setKayitliTarifler(yeni);
+    try {
+      localStorage.setItem('ozcook_kayitli_ai_tarifler', JSON.stringify(yeni));
+    } catch {}
+  };
 
   // Asistan state'leri
   const [soru, setSoru] = useState('');
@@ -101,24 +142,24 @@ export default function AiPlanlayici({
     <div className="space-y-4">
       {/* Üst Sekme ve Mod Seçici */}
       <div className="rounded-2xl bg-white/90 dark:bg-zinc-900/90 border border-red-900/10 dark:border-red-500/20 p-4 shadow-sm space-y-3">
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
             onClick={() => setAltSekme('asistan')}
-            className={`inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
               altSekme === 'asistan'
                 ? 'bg-[#B71C1C] text-white'
                 : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200'
             }`}
           >
             <ChefHat className="w-4 h-4" />
-            <span>Mutfak Asistanı</span>
+            <span>Asistan</span>
           </button>
 
           <button
             type="button"
             onClick={() => setAltSekme('plan')}
-            className={`inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
               altSekme === 'plan'
                 ? 'bg-[#B71C1C] text-white'
                 : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200'
@@ -126,6 +167,19 @@ export default function AiPlanlayici({
           >
             <CalendarDays className="w-4 h-4" />
             <span>Haftalık Plan</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setAltSekme('kayitli')}
+            className={`inline-flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+              altSekme === 'kayitli'
+                ? 'bg-[#B71C1C] text-white'
+                : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200'
+            }`}
+          >
+            <Bookmark className="w-4 h-4" />
+            <span>Kayıtlı ({kayitliTarifler.length})</span>
           </button>
         </div>
 
@@ -188,7 +242,19 @@ export default function AiPlanlayici({
                       : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100'
                   }`}
                 >
-                  {m.metin}
+                  <div>{m.metin}</div>
+                  {m.rol === 'asistan' && i > 0 && (
+                    <div className="mt-2 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => aiTarifiKaydet(m.metin)}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#B71C1C] dark:text-red-300 hover:underline cursor-pointer"
+                      >
+                        <BookmarkPlus className="w-3.5 h-3.5" />
+                        <span>Tarifi Kaydet</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
@@ -223,6 +289,48 @@ export default function AiPlanlayici({
               <Send className="w-4 h-4" />
             </button>
           </form>
+        </div>
+      )}
+
+      {/* 3. KAYITLI AI TARİFLERİM */}
+      {altSekme === 'kayitli' && (
+        <div className="rounded-2xl bg-white/90 dark:bg-zinc-900/90 border border-red-900/10 dark:border-red-500/20 p-4 shadow-sm space-y-3">
+          <h3 className="text-sm font-bold text-zinc-800 dark:text-zinc-100 flex items-center gap-2">
+            <Bookmark className="w-4 h-4 text-[#B71C1C]" />
+            <span>Kayıtlı Yapay Zekâ Tariflerim ({kayitliTarifler.length})</span>
+          </h3>
+          {kayitliTarifler.length === 0 ? (
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Henüz kayıtlı AI tarifin yok. Mutfak Asistanı&apos;ndan aldığın tariflerin altındaki &quot;Tarifi Kaydet&quot; butonuna tıkla!
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {kayitliTarifler.map((t) => (
+                <div
+                  key={t.id}
+                  className="rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700 p-3 space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="text-xs font-bold text-zinc-900 dark:text-zinc-100">{t.baslik}</div>
+                      <div className="text-[11px] text-zinc-500">{t.mod} • {t.tarih}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => aiTarifiSil(t.id)}
+                      className="text-red-600 hover:text-red-700 cursor-pointer"
+                      title="Sil"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <div className="text-xs text-zinc-700 dark:text-zinc-200 whitespace-pre-wrap leading-relaxed">
+                    {t.icerik}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
