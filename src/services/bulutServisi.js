@@ -1,4 +1,9 @@
-import { signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
+import {
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  onAuthStateChanged,
+} from 'firebase/auth';
 import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db, googleProvider } from './firebase';
 
@@ -8,8 +13,21 @@ export const bulutServisi = {
   },
 
   async googleIleGiris() {
-    const sonuc = await signInWithPopup(auth, googleProvider);
-    return sonuc.user;
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
+    try {
+      const sonuc = await signInWithPopup(auth, googleProvider);
+      return sonuc.user;
+    } catch (err) {
+      if (
+        err?.code === 'auth/popup-blocked' ||
+        err?.code === 'auth/popup-closed-by-user' ||
+        err?.code === 'auth/cancelled-popup-request'
+      ) {
+        await signInWithRedirect(auth, googleProvider);
+        return null;
+      }
+      throw err;
+    }
   },
 
   async cikisYap() {
