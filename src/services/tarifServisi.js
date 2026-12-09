@@ -1,7 +1,7 @@
 // OzCook Türkçe Tarif API İstemcisi (TheMealDB ve çeviri katmanı tamamen kaldırıldı)
 const API_BASE =
   import.meta.env.VITE_OZCOOK_API_URL || 'http://localhost:3050/api/v1';
-const ONBELLEK_ANAHTARI = 'ozcook_tr_api_cache_v2';
+const ONBELLEK_ANAHTARI = 'ozcook_tr_api_cache_v3';
 
 let bellekTarifler = null;
 let devamEdenIstek = null;
