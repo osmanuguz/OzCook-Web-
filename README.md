@@ -9,6 +9,8 @@
 ![Zustand](https://img.shields.io/badge/Zustand-5-443E38)
 ![Vitest](https://img.shields.io/badge/Vitest-Tested-6E9F18?logo=vitest&logoColor=white)
 
+> 🌐 **Canlı Site (Vercel):** https://oz-cook-web.vercel.app/
+
 **OzCook Web**, kullanıcıların evdeki malzemelerle tarif bulabildiği, **OzFit / OzHealth / KYK Yurt** modlarıyla kalori ve beslenme takibi yapabildiği, **Gemini AI Mutfak Asistanı** ile haftalık öğün planı oluşturup AI tariflerini kaydedebildiği modern bir yemek & beslenme platformudur.
 
 ## ✨ Öne Çıkan Özellikler
