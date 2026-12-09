@@ -1,7 +1,8 @@
 // OzCook Türkçe Tarif API İstemcisi (TheMealDB ve çeviri katmanı tamamen kaldırıldı)
 const API_BASE =
   import.meta.env.VITE_OZCOOK_API_URL || 'http://localhost:3050/api/v1';
-const ONBELLEK_ANAHTARI = 'ozcook_tr_api_cache_v3';
+const ONBELLEK_ANAHTARI = 'ozcook_tr_api_cache_v4';
+const STATIK_YEDEK_URL = '/data/tarifler.json';
 
 let bellekTarifler = null;
 let devamEdenIstek = null;
@@ -91,26 +92,46 @@ export const tarifServisi = {
     }
 
     devamEdenIstek = (async () => {
-      // Tüm 805 gerçek fotoğraflı Türkçe tarifi (TheMealDB TR + Türk Klasikleri) paralel çek
-      const sayfalar = [1, 2, 3, 4, 5, 6, 7, 8, 9];
       const harita = new Map();
 
-      await Promise.all(
-        sayfalar.map(async (sayfa) => {
-          try {
-            const res = await fetch(
-              `${API_BASE}/tarifler?sayfa=${sayfa}&limit=100`
-            );
-            if (res.ok) {
-              const data = await res.json();
-              for (const item of data?.tarifler || []) {
-                const t = apiTarifiNormalizeEt(item);
-                if (t.id) harita.set(t.id, t);
+      // 1) Yerel / özel OzCook Türkçe Tarif API erişilebilirse oradan çek
+      const isLocalHost =
+        typeof window !== 'undefined' &&
+        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+      if (import.meta.env.VITE_OZCOOK_API_URL || isLocalHost) {
+        const sayfalar = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+        await Promise.all(
+          sayfalar.map(async (sayfa) => {
+            try {
+              const res = await fetch(
+                `${API_BASE}/tarifler?sayfa=${sayfa}&limit=100`
+              );
+              if (res.ok) {
+                const data = await res.json();
+                for (const item of data?.tarifler || []) {
+                  const t = apiTarifiNormalizeEt(item);
+                  if (t.id) harita.set(t.id, t);
+                }
               }
+            } catch {}
+          })
+        );
+      }
+
+      // 2) Vercel / canlı ortamda veya yerel API kapalıysa statik 805 tariflik CDN paketinden yükle
+      if (harita.size === 0) {
+        try {
+          const res = await fetch(STATIK_YEDEK_URL);
+          if (res.ok) {
+            const data = await res.json();
+            for (const item of Array.isArray(data) ? data : []) {
+              const t = apiTarifiNormalizeEt(item);
+              if (t.id) harita.set(t.id, t);
             }
-          } catch {}
-        })
-      );
+          }
+        } catch {}
+      }
 
       const liste = Array.from(harita.values());
       if (liste.length > 0) {
