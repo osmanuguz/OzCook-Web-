@@ -74,6 +74,7 @@ export default function App() {
           bulutServisi.veriyiKaydet(kullanici.uid, {
             saglikVerisi,
             kaydedilenler,
+            kaydedilenIdler: kaydedilenler.map((t) => t.id),
             haftalikPlan,
           });
           setBulutDurumu('Senkronize');
@@ -114,6 +115,7 @@ export default function App() {
       .veriyiKaydet(kullanici.uid, {
         saglikVerisi,
         kaydedilenler,
+        kaydedilenIdler: kaydedilenler.map((t) => t.id),
         haftalikPlan,
       })
       .then(() => setBulutDurumu('Senkronize'))

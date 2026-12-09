@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Sparkles,
   Send,
@@ -11,6 +11,8 @@ import {
   BookmarkPlus,
 } from 'lucide-react';
 import { aiServisi } from '../services/aiServisi';
+import { bulutServisi } from '../services/bulutServisi';
+import { auth } from '../services/firebase';
 
 const GUNLER = [
   'Pazartesi',
@@ -46,6 +48,32 @@ export default function AiPlanlayici({
     }
   });
 
+  useEffect(() => {
+    let unsubDoc = null;
+    const unsubAuth = bulutServisi.oturumDinle((user) => {
+      if (unsubDoc) {
+        unsubDoc();
+        unsubDoc = null;
+      }
+      if (!user) return;
+      unsubDoc = bulutServisi.kullaniciVerisiniDinle(user.uid, (veri) => {
+        if (Array.isArray(veri?.kayitliAiTarifleri)) {
+          setKayitliTarifler(veri.kayitliAiTarifleri);
+          try {
+            localStorage.setItem(
+              'ozcook_kayitli_ai_tarifler',
+              JSON.stringify(veri.kayitliAiTarifleri)
+            );
+          } catch {}
+        }
+      });
+    });
+    return () => {
+      if (unsubDoc) unsubDoc();
+      unsubAuth();
+    };
+  }, []);
+
   const aiTarifiKaydet = (metin) => {
     const ilkSatir =
       metin
@@ -67,6 +95,11 @@ export default function AiPlanlayici({
     try {
       localStorage.setItem('ozcook_kayitli_ai_tarifler', JSON.stringify(yeni));
     } catch {}
+    if (auth.currentUser) {
+      bulutServisi.veriyiKaydet(auth.currentUser.uid, {
+        kayitliAiTarifleri: yeni,
+      }).catch(() => {});
+    }
   };
 
   const aiTarifiSil = (id) => {
@@ -75,6 +108,11 @@ export default function AiPlanlayici({
     try {
       localStorage.setItem('ozcook_kayitli_ai_tarifler', JSON.stringify(yeni));
     } catch {}
+    if (auth.currentUser) {
+      bulutServisi.veriyiKaydet(auth.currentUser.uid, {
+        kayitliAiTarifleri: yeni,
+      }).catch(() => {});
+    }
   };
 
   // Asistan state'leri
